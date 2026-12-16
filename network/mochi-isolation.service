@@ -1,0 +1,11 @@
+[Unit]
+Description=Keep the voice server off the home network
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/mochi-isolation.nft
+ExecStop=/usr/sbin/nft delete table bridge mochi_isolation
+
+[Install]
+WantedBy=multi-user.target

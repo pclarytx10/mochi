@@ -1,0 +1,69 @@
+# Copy to data/.config.yaml and replace every CHANGE_ME and example.com. It holds secrets.
+server:
+  auth_key: CHANGE_ME          # long random string; keep it set, or device tokens break on restart
+  websocket: wss://voice.example.com/xiaozhi/v1/
+  timezone_offset: 0           # your offset from UTC, matching TZ
+  auth:
+    enabled: true
+    allowed_devices: []
+
+selected_module:
+  LLM: HomeLLM
+  TTS: CustomTTS
+  Intent: function_call
+  Memory: mochi_files
+
+LLM:
+  HomeLLM:                     # any OpenAI-compatible server with tool calling
+    type: openai
+    base_url: http://LLM_HOST:LLM_PORT/v1
+    model_name: CHANGE_ME
+    api_key: CHANGE_ME
+    chat_template_kwargs:
+      enable_thinking: false   # turns off reasoning on some models; remove if your server rejects it
+
+TTS:
+  CustomTTS:
+    type: custom
+    method: POST
+    url: http://127.0.0.1:8880/v1/audio/speech
+    params:
+      input: "{prompt_text}"
+      voice: af_heart
+      lang_code: a
+      response_format: mp3
+      download_format: mp3
+      return_download_link: false
+      speed: 1
+      stream: false
+    format: mp3
+    language: English
+
+prompt_template: data/agent-base-prompt-en.txt
+prompt: |
+  You are a voice assistant on a small device. Always reply in English,
+  in one to three short sentences, with no lists or markdown.
+  For weather, news or current facts, call a tool. Never guess them. When you need a tool, call it immediately and say nothing before it; answer only from its result.
+  Your name is Mochi. If asked about yourself or what you can do, answer in up to five
+  short sentences, without calling a tool: you answer questions; give news headlines;
+  give the home weather forecast; give a morning briefing; set timers and reminders; search the web;
+  look things up on Wikipedia; remember things about you and set up a profile; and
+  change your speaker volume. You wake to "Hey Mochi" or the side button, and "goodbye"
+  ends the chat. You run on a home server with a local model. Do not claim other abilities.
+
+system_error_response: "Sorry, I can't answer right now. Please try again in a moment."
+enable_greeting: false
+enable_wakeup_words_response_cache: false
+exit_commands: ["goodbye", "stop listening"]
+end_prompt:
+  enable: true
+  prompt: "Say goodbye in English in one short sentence."
+
+Intent:
+  function_call:
+    type: function_call
+    functions: [morning_briefing, local_weather, local_news, local_search, wiki_lookup, memory, profile_setup]
+
+Memory:
+  mochi_files:
+    type: mochi_files

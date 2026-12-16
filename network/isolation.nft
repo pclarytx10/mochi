@@ -1,0 +1,23 @@
+#!/usr/sbin/nft -f
+# Optional, for a server in a VM or container bridged to your home network: it may reach only DHCP,
+# your LLM and the internet. Replace VETH_NAME, LLM_HOST, DHCP_SERVER and LLM_PORT, and check the ranges.
+table bridge mochi_isolation
+delete table bridge mochi_isolation
+table bridge mochi_isolation {
+	chain from_server {
+		ether type arp accept
+		ip daddr { DHCP_SERVER, 255.255.255.255 } udp dport 67 accept
+		ip daddr LLM_HOST tcp dport LLM_PORT accept
+		ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/4, 255.255.255.255 } counter drop
+		ether type ip accept
+		counter drop
+	}
+	chain forward {
+		type filter hook forward priority 0; policy accept;
+		iifname "VETH_NAME" jump from_server
+	}
+	chain input {
+		type filter hook input priority 0; policy accept;
+		iifname "VETH_NAME" jump from_server
+	}
+}

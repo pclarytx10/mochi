@@ -1,0 +1,30 @@
+# Kokoro text-to-speech on an AMD GPU, straight on the host. /opt/kokoro-rocm is the unpacked
+# ghcr.io/remsky/kokoro-fastapi-rocm:v0.3.0 image. Listen only where your server can reach it.
+[Unit]
+Description=Kokoro text-to-speech (ROCm)
+After=network-online.target
+
+[Service]
+RootDirectory=/opt/kokoro-rocm
+WorkingDirectory=/app
+MountAPIVFS=yes
+ExecStart=/app/.venv/bin/python -m uvicorn api.src.main:app --host TTS_LISTEN_ADDRESS --port 8880
+Environment=PATH=/app/.venv/bin:/usr/local/bin:/usr/bin:/bin HOME=/tmp PYTHONPATH=/app/tune:/app:/app/api PYTHONUNBUFFERED=1
+Environment=PHONEMIZER_ESPEAK_PATH=/usr/bin PHONEMIZER_ESPEAK_DATA=/usr/share/espeak-ng-data ESPEAK_DATA_PATH=/usr/share/espeak-ng-data
+# Pick the card with: rocminfo | grep -i uuid
+Environment=USE_GPU=true DEVICE=gpu ROCR_VISIBLE_DEVICES=GPU-CHANGE_ME
+DynamicUser=yes
+SupplementaryGroups=render video
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+TemporaryFileSystem=/app/api/temp_files:mode=1777
+IPAddressDeny=any
+IPAddressAllow=localhost TTS_CLIENT_SUBNET
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

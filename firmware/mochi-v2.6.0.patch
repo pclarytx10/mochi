@@ -1,0 +1,103 @@
+diff --git a/main/boards/common/wifi_board.cc b/main/boards/common/wifi_board.cc
+index 1c48fad..cfe916b 100644
+--- a/main/boards/common/wifi_board.cc
++++ b/main/boards/common/wifi_board.cc
+@@ -17,6 +17,7 @@
+ #include <wifi_manager.h>
+ #include <wifi_station.h>
+ #include <ssid_manager.h>
++#include "provisioned_wifi.h"
+ #ifdef CONFIG_USE_ESP_BLUFI_WIFI_PROVISIONING
+ #include "blufi.h"
+ #endif
+@@ -98,6 +99,7 @@ void WifiBoard::StartNetwork() {
+ }
+ 
+ void WifiBoard::TryWifiConnect() {
++    ApplyProvisionedWifi();
+     auto& ssid_manager = SsidManager::GetInstance();
+     bool have_ssid = !ssid_manager.GetSsidList().empty();
+ 
+diff --git a/main/boards/waveshare/esp32-s3-epaper-1.54/waveshare-s3-epaper-1.54.cc b/main/boards/waveshare/esp32-s3-epaper-1.54/waveshare-s3-epaper-1.54.cc
+index f801d27..bbb51f8 100644
+--- a/main/boards/waveshare/esp32-s3-epaper-1.54/waveshare-s3-epaper-1.54.cc
++++ b/main/boards/waveshare/esp32-s3-epaper-1.54/waveshare-s3-epaper-1.54.cc
+@@ -15,6 +15,8 @@
+ 
+ #define TAG "waveshare_epaper_1_54"
+ 
++#include "device_timers.h"
++
+ class CustomBoard : public WifiBoard {
+   private:
+     i2c_master_bus_handle_t   i2c_bus_;
+@@ -46,6 +48,9 @@ class CustomBoard : public WifiBoard {
+                 EnterWifiConfigMode();
+                 return;
+             }
++            if (DeviceTimers::Get().StopRinging()) {
++                return;
++            }
+             app.ToggleChatState();
+         });
+ 
+@@ -60,7 +65,8 @@ class CustomBoard : public WifiBoard {
+ 
+     void InitializeTools() {
+         auto &mcp_server = McpServer::GetInstance();
+-        mcp_server.AddTool("self.disp.network", "重新配网", PropertyList(), [this](const PropertyList &) -> ReturnValue {
++        DeviceTimers::Get().RegisterTools();
++        mcp_server.AddTool("self.disp.network", "Restart into Wi-Fi setup mode. Only use this when the user clearly asks to change the Wi-Fi network.", PropertyList(), [this](const PropertyList &) -> ReturnValue {
+             EnterWifiConfigMode();
+             return true;
+         });
+diff --git a/main/ota.cc b/main/ota.cc
+index 253abfa..e22af93 100644
+--- a/main/ota.cc
++++ b/main/ota.cc
+@@ -1,3 +1,4 @@
++#include "device_key.h"
+ #include "ota.h"
+ #include "assets/lang_config.h"
+ #include "cjson_utils.h"
+@@ -57,6 +58,11 @@ Ota::~Ota() {
+ }
+ 
+ std::string Ota::GetCheckVersionUrl() {
++    // A provisioned device must always use the built-in address: a saved override
++    // could be stale, or could send the device key somewhere else.
++    if (!DeviceKey().empty()) {
++        return CONFIG_OTA_URL;
++    }
+     Settings settings("wifi", false);
+     std::string url = settings.GetString("ota_url");
+     if (!wifi_config::IsValidOtaUrl(url)) {
+@@ -76,6 +82,9 @@ std::unique_ptr<Http> Ota::SetupHttp() {
+     auto user_agent = SystemInfo::GetUserAgent();
+     http->SetHeader("Activation-Version", has_serial_number_ ? "2" : "1");
+     http->SetHeader("Device-Id", SystemInfo::GetMacAddress().c_str());
++    if (!DeviceKey().empty()) {
++        http->SetHeader("X-Device-Key", DeviceKey().c_str());
++    }
+     http->SetHeader("Client-Id", board.GetUuid());
+     if (has_serial_number_) {
+         http->SetHeader("Serial-Number", serial_number_.c_str());
+diff --git a/main/protocols/websocket_protocol.cc b/main/protocols/websocket_protocol.cc
+index 047805c..e2b909e 100644
+--- a/main/protocols/websocket_protocol.cc
++++ b/main/protocols/websocket_protocol.cc
+@@ -1,3 +1,4 @@
++#include "device_key.h"
+ #include "websocket_protocol.h"
+ #include "application.h"
+ #include "board.h"
+@@ -103,6 +104,9 @@ bool WebsocketProtocol::OpenAudioChannel() {
+     }
+     websocket_->SetHeader("Protocol-Version", std::to_string(version_).c_str());
+     websocket_->SetHeader("Device-Id", SystemInfo::GetMacAddress().c_str());
++    if (!DeviceKey().empty()) {
++        websocket_->SetHeader("X-Device-Key", DeviceKey().c_str());
++    }
+     websocket_->SetHeader("Client-Id", Board::GetInstance().GetUuid().c_str());
+ 
+     websocket_->OnData([this](const char* data, size_t len, bool binary) {

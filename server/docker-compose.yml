@@ -1,0 +1,48 @@
+# Run patch_server.py first (see AGENTS.md): the ./patches mounts need those files to exist.
+services:
+  xiaozhi:
+    image: ghcr.io/xinnan-tech/xiaozhi-esp32-server@sha256:71fdfb77a382260dba52ef854618dfe2f96aa76e973e14c8bcf64bfc40c02539
+    container_name: xiaozhi-esp32-server
+    environment:
+      - TZ=${TZ:-UTC}
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./data:/opt/xiaozhi-esp32-server/data
+      - ./models/SenseVoiceSmall/model.pt:/opt/xiaozhi-esp32-server/models/SenseVoiceSmall/model.pt
+      - ./plugins/local_common.py:/opt/xiaozhi-esp32-server/plugins_func/functions/local_common.py:ro
+      - ./plugins/local_weather.py:/opt/xiaozhi-esp32-server/plugins_func/functions/local_weather.py:ro
+      - ./plugins/local_news.py:/opt/xiaozhi-esp32-server/plugins_func/functions/local_news.py:ro
+      - ./plugins/local_search.py:/opt/xiaozhi-esp32-server/plugins_func/functions/local_search.py:ro
+      - ./plugins/wiki_lookup.py:/opt/xiaozhi-esp32-server/plugins_func/functions/wiki_lookup.py:ro
+      - ./plugins/morning_briefing.py:/opt/xiaozhi-esp32-server/plugins_func/functions/morning_briefing.py:ro
+      - ./plugins/get_time.py:/opt/xiaozhi-esp32-server/plugins_func/functions/get_time.py:ro
+      - ./plugins/handle_exit_intent.py:/opt/xiaozhi-esp32-server/plugins_func/functions/handle_exit_intent.py:ro
+      - ./plugins/mochi_memory.py:/opt/xiaozhi-esp32-server/plugins_func/functions/mochi_memory.py:ro
+      - ./memory_provider:/opt/xiaozhi-esp32-server/core/providers/memory/mochi_files:ro
+      - ./patches/core/providers/tts/base.py:/opt/xiaozhi-esp32-server/core/providers/tts/base.py:ro
+      - ./patches/core/connection.py:/opt/xiaozhi-esp32-server/core/connection.py:ro
+      - ./patches/core/utils/dialogue.py:/opt/xiaozhi-esp32-server/core/utils/dialogue.py:ro
+      - ./patches/core/handle/intentHandler.py:/opt/xiaozhi-esp32-server/core/handle/intentHandler.py:ro
+      - ./patches/core/providers/tools/unified_tool_manager.py:/opt/xiaozhi-esp32-server/core/providers/tools/unified_tool_manager.py:ro
+      - ./patches/core/providers/tools/unified_tool_handler.py:/opt/xiaozhi-esp32-server/core/providers/tools/unified_tool_handler.py:ro
+      - ./patches/core/providers/tools/device_mcp/mcp_executor.py:/opt/xiaozhi-esp32-server/core/providers/tools/device_mcp/mcp_executor.py:ro
+      - ./patches/core/providers/tools/server_plugins/plugin_executor.py:/opt/xiaozhi-esp32-server/core/providers/tools/server_plugins/plugin_executor.py:ro
+      - ./patches/core/handle/receiveAudioHandle.py:/opt/xiaozhi-esp32-server/core/handle/receiveAudioHandle.py:ro
+
+  # Text to speech on the CPU. For a GPU see ../voice/, then remove this and change the TTS url.
+  kokoro:
+    image: ghcr.io/remsky/kokoro-fastapi-cpu@sha256:f54c5960c2b9387f6349080a9944f8bc7e8cdb98a4ef9238cb0b0f9ff9795f44
+    container_name: kokoro
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8880:8880"
+
+  searxng:
+    image: docker.io/searxng/searxng@sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0
+    container_name: searxng
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8888:8080"
+    volumes:
+      - ./searxng:/etc/searxng

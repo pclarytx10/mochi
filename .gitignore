@@ -1,0 +1,22 @@
+# Secrets and per-device data
+private/
+data/.config.yaml
+data/devices.yaml
+data/memory/
+server/data/.config.yaml
+server/data/devices.yaml
+server/data/memory/
+server/searxng/settings.yml
+wifi-default.txt
+device-keys.tsv
+*.tsv
+.env
+
+# Downloads and generated files
+*.bin
+*.pt
+server/patches/
+server/models/
+firmware/mascot/cat_images.h
+__pycache__/
+.DS_Store
