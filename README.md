@@ -14,8 +14,16 @@ only our additions and patches; it does not include their code base.
 - **Faster, cleaner speech:** splits replies at English full stops and keeps the spaces in streamed text.
 - **A cat on the screen** that sleeps when idle and reacts to the conversation.
 
-![The six cat faces](firmware/mascot/preview.png)
 - **Setup at flash time:** Wi-Fi networks and a per-device access key, for use behind a reverse proxy.
+
+![The six cat faces](firmware/mascot/preview.png)
+
+### Alternative artwork
+
+The cat is the default. A second set, a girl with pigtails, is included. To use it, run
+`python3 make_images.py girl` when you build the firmware ([setup guide](AGENTS.md)).
+
+![The six faces of the alternative set](firmware/mascot/preview-girl.png)
 
 ## How it fits together
 
