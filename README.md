@@ -20,10 +20,15 @@ only our additions and patches; it does not include their code base.
 
 ### Alternative artwork
 
-The cat is the default. A second set, a girl with pigtails, is included. To use it, run
-`python3 make_images.py girl` when you build the firmware ([setup guide](AGENTS.md)).
+The cat is the default. Three other sets are included: a girl with pigtails, a puppy and a sci-fi boy.
+To use one, run `python3 make_images.py girl`, `puppy` or `boy` when you build the firmware
+([setup guide](AGENTS.md)).
 
-![The six faces of the alternative set](firmware/mascot/preview-girl.png)
+![The girl set](firmware/mascot/preview-girl.png)
+
+![The puppy set](firmware/mascot/preview-puppy.png)
+
+![The sci-fi boy set](firmware/mascot/preview-boy.png)
 
 ## How it fits together
 

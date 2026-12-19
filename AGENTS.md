@@ -110,14 +110,15 @@ cd xz
 git apply ../firmware/mochi-v2.6.0.patch
 cp -R ../firmware/files/. .
 cd ../firmware/mascot
-python3 make_images.py            # needs Pillow; add "girl" for the alternative set
+python3 make_images.py            # needs Pillow; add "girl", "puppy" or "boy" for another set
 cp cat_images.h ../../xz/main/boards/waveshare/esp32-s3-epaper-1.54/
 python3 patch_cat.py ../../xz
 cd ../..
 ```
 
-The cats in `firmware/mascot/art/` are the default. An alternative set is in
-`firmware/mascot/art-girl/`; use it with `python3 make_images.py girl`. The set is compiled into
+The cats in `firmware/mascot/art/` are the default. Alternative sets are in
+`firmware/mascot/art-girl/`, `art-puppy/` and `art-boy/`; use one with
+`python3 make_images.py girl`, `puppy` or `boy`. The set is compiled into
 the firmware, so changing it means building and flashing again. To use your own pictures,
 replace the six in either folder and adjust that set's crops in `make_images.py`.
 

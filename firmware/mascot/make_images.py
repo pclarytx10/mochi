@@ -2,8 +2,11 @@
 """Turns a set of six pictures into 1-bit screen images: a preview and cat_images.h.
 
 Usage: make_images.py          the cats in art/ (default)
-       make_images.py girl     the alternative set in art-girl/
+       make_images.py girl     an alternative set in art-girl/
+       make_images.py puppy    an alternative set in art-puppy/
+       make_images.py boy      an alternative set in art-boy/
 """
+import pathlib
 import sys
 
 from PIL import Image, ImageDraw, ImageFilter
@@ -18,6 +21,12 @@ SETS = {
     "girl": {"art": "art-girl", "preview": "preview-girl.png", "gamma": {"neutral": 0.7},
              "crops": {"sleepy": (38, 45, 438), "neutral": (33, 45, 446), "happy": (36, 42, 434),
                        "sad": (40, 55, 418), "surprised": (26, 38, 456), "thinking": (38, 26, 448)}},
+    "puppy": {"art": "art-puppy", "preview": "preview-puppy.png", "gamma": {},
+              "crops": {"sleepy": (28, 50, 456), "neutral": (72, 62, 390), "happy": (38, 38, 436),
+                        "sad": (38, 38, 436), "surprised": (38, 38, 436), "thinking": (38, 38, 436)}},
+    "boy": {"art": "art-boy", "preview": "preview-boy.png", "gamma": {},
+            "crops": {"sleepy": (39, 46, 436), "neutral": (20, 35, 450), "happy": (52, 47, 400),
+                      "sad": (3, 27, 450), "surprised": (38, 42, 440), "thinking": (38, 38, 440)}},
 }
 choice = sys.argv[1] if len(sys.argv) > 1 else "cat"
 if choice not in SETS:
@@ -29,7 +38,12 @@ BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 
 def convert(name):
     left, top, side = CROPS[name]
-    im = Image.open(f"{CHOSEN['art']}/{name}.jpg").convert("L").crop((left, top, left + side, top + side))
+    folder = pathlib.Path(CHOSEN["art"])
+    path = next(p for p in (folder / f"{name}.jpg", folder / f"{name}.png") if p.exists())
+    im = Image.open(path).convert("L")
+    if im.size != (512, 512):  # the crops below are written for 512 x 512
+        im = im.resize((512, 512), Image.LANCZOS)
+    im = im.crop((left, top, left + side, top + side))
     gamma = CHOSEN["gamma"].get(name, 1)
     im = im.point([round(255 * (v / 255) ** gamma) for v in range(256)])
     im = im.resize((SIZE, SIZE), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1, 160, 2))
