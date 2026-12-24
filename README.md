@@ -30,6 +30,8 @@ To use one, run `python3 make_images.py girl`, `puppy` or `boy` when you build t
 
 ![The sci-fi boy set](firmware/mascot/preview-boy.png)
 
+New to Mochi? Start with the [quick start guide](docs/quick-start.md).
+
 ## How it fits together
 
 ```mermaid
@@ -78,6 +80,7 @@ fine for people too.
 | `firmware/` | Patch for v2.6.0, new source files, build settings, flash script, mascot scripts |
 | `network/` | Optional public route (Caddy) and firewall rules |
 | `voice/` | Optional GPU voice service |
+| `docs/` | Quick start guide for people using a Mochi |
 | `tools/` | Set a device's city, view or erase its memory, chat with the server by text |
 
 ## Limits
