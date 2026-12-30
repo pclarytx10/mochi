@@ -16,7 +16,7 @@ check at the end of each before moving on.
 
 ## 0. Ask the user
 
-1. Which board? Only the Waveshare ESP32-S3-ePaper-1.54 **V2** is supported.
+1. Which board? The Waveshare ESP32-S3-ePaper-1.54 **V2** or the ESP32-S3-RLCD-4.2.
 2. Where will the server run, and how do you reach it (local, SSH, a VM or container)?
 3. LLM endpoint URL, model name and API key. It must support tool calling.
 4. Home network only, or reachable from elsewhere? (step 4)
@@ -32,7 +32,7 @@ mkdir -p private
 esptool --port PORT --no-stub read-flash 0x0 0x800000 private/factory-backup.bin
 ```
 
-This board needed `--no-stub`. **Check:** the file is 8388608 bytes.
+This board needed `--no-stub`. **Check:** the file is 8388608 bytes. The RLCD board has 16 MB: use `0x1000000` and expect 16777216 bytes.
 
 ## 2. Server
 
@@ -143,6 +143,24 @@ It makes the device's key, asks for Wi-Fi networks (2.4 GHz only) and records th
 
 **Check:** the user says "Hey Mochi", asks something and hears a reply. Also have them try a
 30-second timer and the BOOT button.
+
+### The RLCD board instead
+
+Clone, apply the patch and copy `firmware/files` as above. Then, in place of the mascot steps:
+
+```bash
+cd firmware/rlcd
+python3 make_images.py            # needs Pillow
+python3 patch_rlcd.py ../../xz
+cd ../..
+```
+
+Edit `CONFIG_OTA_URL` in `xz/mochi-rlcd.defaults`, and build with that file in place of `mochi.defaults`
+in the command above. Flash with `firmware/flash-device.sh`, as above. Use a fresh source folder for
+each board.
+
+**Check:** the user can talk over a long reply, and after "Goodbye" the idle screen shows the time. Set
+the device's city (step 6) for the weather to appear.
 
 ## 6. Per device
 

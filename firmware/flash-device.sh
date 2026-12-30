@@ -27,7 +27,9 @@ fi
 image=$(mktemp)
 trap 'rm -f "$image"' EXIT
 DEVICE_KEY="$key" python3 "$here/make-image.py" "$image" --defaults "$private/wifi-default.txt" "$@"
-"$esptool" --port "$port" --no-stub write-flash --flash-mode dio --flash-freq 80m --flash-size 8MB \
+# 8MB for the e-paper board, 16MB for the RLCD board: taken from the build.
+size=$(grep -o -- '--flash-size [0-9]*MB' "$build/flash_args" | awk '{print $2}')
+"$esptool" --port "$port" --no-stub write-flash --flash-mode dio --flash-freq 80m --flash-size "${size:?no flash size in $build/flash_args}" \
   0x0 "$build/bootloader/bootloader.bin" 0x8000 "$build/partition_table/partition-table.bin" \
   0xd000 "$build/ota_data_initial.bin" 0x10000 "$image" \
   0x20000 "$build/xiaozhi.bin" 0x3c0000 "$build/generated_assets.bin"

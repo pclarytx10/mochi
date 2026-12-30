@@ -1,4 +1,4 @@
-# Mochi: a self-hosted voice assistant on an ESP32-S3 e-paper board
+# Mochi: a self-hosted voice assistant on ESP32-S3 boards
 
 Say **"Hey Mochi"** to a small e-paper speaker and it answers using a language model on your own
 hardware. It is built on [xiaozhi-esp32](https://github.com/78/xiaozhi-esp32) (firmware) and
@@ -10,7 +10,7 @@ only our additions and patches; it does not include their code base.
 - **English throughout:** replaces the Chinese prompt, tools and messages that reach the model or voice.
 - **Tools:** US weather, news, web search, Wikipedia, date and time, and a morning briefing.
 - **Memory per device:** a profile and notes the model keeps itself, plus a short profile interview.
-- **Timers and reminders** that ring on the device.
+- **Timers and reminders** that ring on the device, and reminders for a day or date.
 - **Faster, cleaner speech:** splits replies at English full stops and keeps the spaces in streamed text.
 - **A cat on the screen** that sleeps when idle and reacts to the conversation.
 
@@ -31,6 +31,20 @@ To use one, run `python3 make_images.py girl`, `puppy` or `boy` when you build t
 ![The sci-fi boy set](firmware/mascot/preview-boy.png)
 
 New to Mochi? Start with the [quick start guide](docs/quick-start.md).
+
+## The 4.2" screen board
+
+Mochi also runs on the Waveshare **ESP32-S3-RLCD-4.2**, a 400 x 300 black and white reflective screen.
+On it:
+
+- **You can talk over her** (echo cancellation).
+- **An idle screen** shows the date and time, outside weather, running timers, coming reminders and a
+  sleeping cat. A reminder with a clock time chimes.
+- She has her own, larger artwork, with chat text beside it.
+
+It has no backlight and no touch.
+
+![The six cat faces for the 4.2 inch screen](firmware/rlcd/preview.png)
 
 ## How it fits together
 
@@ -59,7 +73,7 @@ On a home network the board can connect to the server directly, without the prox
 
 | | |
 |---|---|
-| Board | Waveshare ESP32-S3-ePaper-1.54 **V2** (8 MB flash, 8 MB PSRAM) |
+| Board | Waveshare ESP32-S3-ePaper-1.54 **V2** (8 MB flash, 8 MB PSRAM) or ESP32-S3-RLCD-4.2 (16 MB, 8 MB) |
 | Server | A Linux machine with Docker |
 | Model | An OpenAI-compatible endpoint with tool calling |
 | Versions | Firmware **v2.6.0**; server image pinned by digest in `server/docker-compose.yml` |
@@ -77,7 +91,7 @@ fine for people too.
 | Path | What it is |
 |---|---|
 | `server/` | Compose file, example config, tools, memory provider, patch script |
-| `firmware/` | Patch for v2.6.0, new source files, build settings, flash script, mascot scripts |
+| `firmware/` | Patch for v2.6.0, new source files, build settings, flash script, mascot scripts; `firmware/rlcd/` for the 4.2" board |
 | `network/` | Optional public route (Caddy) and firewall rules |
 | `voice/` | Optional GPU voice service |
 | `docs/` | Quick start guide for people using a Mochi |
@@ -92,7 +106,10 @@ fine for people too.
 - Memory is shared by everyone who uses a device, and saved facts appear in the server log.
 - These files were cleaned up from a working setup. The firmware was rebuilt from them; the setup steps
   as a whole have not been run on a fresh machine.
-- Not yet confirmed on real hardware: timers ringing, and volume by voice.
+- Not yet confirmed on real hardware: timers ringing, volume by voice, adding a reminder by voice and
+  its chime.
+- Without the reverse proxy, anyone on your network who knows a device's MAC address can read its
+  reminders and weather city from port 8003.
 
 ## License
 

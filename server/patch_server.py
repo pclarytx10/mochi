@@ -71,6 +71,14 @@ EDITS = {
         ('没有找到该设备的版本信息，请正确配置 OTA地址，然后重新编译固件。', 'This device is not set up correctly. Please check its server address.')],
 }
 
+# The RLCD board's idle screen asks for its weather and reminders here.
+EDITS["core/api/ota_handler.py"] = [(
+    '        """处理 OTA GET 请求"""\n',
+    '        """处理 OTA GET 请求"""\n'
+    '        if "bulletin" in request.query:\n'
+    '            from plugins_func.functions.bulletin_feed import feed\n'
+    '            return await feed(request)\n')]
+
 outputs = {}
 for path, edits in EDITS.items():
     text = open(path, encoding="utf-8").read()
