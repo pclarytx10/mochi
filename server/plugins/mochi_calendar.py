@@ -247,12 +247,12 @@ async def look(device_id, when="", search="", today=None):
 
 
 async def screen_items(device_id, now=None):
-    """Up to four coming items for the idle screen. Only reminders carry a time, so only they chime."""
+    """Up to four items for today and tomorrow, for the idle screen. Only reminders carry a time, so only they chime."""
     now = now or datetime.now()
     today = now.date()
     events = await calendar_events() if allowed(device_id) else None
     items = []
-    for day, clock, title, finish, is_reminder in merged(device_id, events, today, today + timedelta(days=30), today):
+    for day, clock, title, finish, is_reminder in merged(device_id, events, today, today + timedelta(days=1), today):
         if finish is not None and finish <= now:
             continue
         label = spoken_day(day, today)

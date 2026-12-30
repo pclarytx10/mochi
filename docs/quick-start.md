@@ -32,7 +32,7 @@ You don't need special commands. Talk to her the way you'd talk to a person.
 ## The big-screen Mochi
 
 If yours has the 4.2 inch screen, you can talk over her while she's answering. When she's quiet, the
-screen shows the time, the weather outside, your timers and coming reminders. She has no backlight, so
+screen shows the time, the weather outside, your timers, and what's on today and tomorrow. She has no backlight, so
 you'll need a light to read it.
 
 ## Set up your profile

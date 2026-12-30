@@ -39,7 +39,7 @@ Mochi also runs on the Waveshare **ESP32-S3-RLCD-4.2**, a 400 x 300 black and wh
 On it:
 
 - **You can talk over her** (echo cancellation).
-- **An idle screen** shows the date and time, outside weather, running timers, coming reminders and a
+- **An idle screen** shows the date and time, outside weather, running timers, today's and tomorrow's events and reminders, and a
   sleeping cat. A reminder with a clock time chimes.
 - She has her own, larger artwork, with chat text beside it.
 
