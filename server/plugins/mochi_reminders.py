@@ -9,7 +9,7 @@ import re
 import threading
 from datetime import date, datetime, timedelta
 
-from plugins_func.register import register_function, ToolType
+from plugins_func.register import register_function, ToolType, ActionResponse, Action
 from plugins_func.functions.local_common import answer, describe
 
 ROOT = "data/memory"
@@ -54,6 +54,26 @@ def parse_date(text, today):
         return found if found >= today else date(today.year + 1, month, day)
     except ValueError:
         return None
+
+
+def parse_days(text, today, repeat):
+    """One or more dates and the repeat: 'every monday and thursday' gives two weekly ones.
+    Returns ([], repeat) if any part is unclear."""
+    t = " ".join(str(text or "").lower().split())
+    if re.match(r"(every|each|weekly) ", t):
+        t = t.split(" ", 1)[1]
+        repeat = "weekly"
+    plural = [name + "s" for name in DAYS]
+    parts = [p for p in re.split(r"\s*(?:,|&|\band\b)\s*", t) if p]
+    parts = [re.sub(r"^(every|each) ", "", p) for p in parts]
+    if parts and all(p in plural for p in parts):
+        repeat = "weekly"
+    parts = [p[:-1] if p in plural else p for p in parts]
+    # "Every Monday" said on a Monday includes today.
+    found = [today if repeat == "weekly" and p == DAYS[today.weekday()] else parse_date(p, today) for p in parts]
+    if not found and t:
+        found = [None]
+    return ([] if None in found else found), repeat
 
 
 def parse_time(text):
@@ -119,20 +139,25 @@ def change(device_id, action, text="", when="", at="", repeat="none", now=None):
     with LOCK:
         kept = [i for _, i in upcoming(device_id, today)]
         if action == "add":
-            day, clock = parse_date(when, today), parse_time(at)
-            if not text or day is None or clock is None or day < today:
+            days, repeat = parse_days(when, today, repeat)
+            clock = parse_time(at)
+            if not text or not days or clock is None or min(days) < today:
                 return "Nothing was saved: say what it is, and a date that is today or later. Ask the user."
-            if len(kept) >= LIMIT:
+            if len(kept) + len(days) > LIMIT:
                 return "Nothing was saved: there are already 30 reminders. Remove one first."
             repeat = repeat if repeat in ("weekly", "yearly") else "none"
-            kept.append({"text": text, "date": day.isoformat(), "time": clock, "repeat": repeat})
-            result = (f"Saved: {text} on {day:%A, %B} {day.day}" + (f" at {clock}" if clock else "")
+            for day in days:
+                entry = {"text": text, "date": day.isoformat(), "time": clock, "repeat": repeat}
+                if entry not in kept:
+                    kept.append(entry)
+            named = " and ".join(f"{d:%A, %B} {d.day}" for d in days)
+            result = (f"Saved: {text} on {named}" + (f" at {clock}" if clock else "")
                       + (f", every {'week' if repeat == 'weekly' else 'year'}" if repeat != "none" else "") + ".")
         elif action == "remove":
             found = [i for i in kept if text and text.lower() in i["text"].lower()]
-            if len(found) != 1:
+            if len({i["text"].lower() for i in found}) != 1:
                 return f"Nothing removed: {len(found)} reminders match. Reminders: {[i['text'] for i in kept]}"
-            kept.remove(found[0])
+            kept = [i for i in kept if i not in found]
             result = f"Removed the reminder: {found[0]['text']}."
         elif action == "list":
             rows = [f"{i['text']}: {spoken_day(d, today)}" + (f" at {i['time']}" if i.get("time") else "")
@@ -149,19 +174,27 @@ def change(device_id, action, text="", when="", at="", repeat="none", now=None):
 
 DESC = describe(
     "reminders",
-    "Reminders for a day or date, such as 'remind me Friday to call the bank', 'trash day is every Tuesday', "
-    "'Mom's birthday is March 5' or 'what are my reminders'. Not for delays like 'in 10 minutes': use the timer for those.",
+    "Reminders for a day or date (for list or remove, text and date may be empty), such as 'remind me Friday to call the bank', 'trash day is every Tuesday', "
+    "'Mom's birthday is March 5' or 'what are my reminders'. Call it straight away to save: nothing is saved unless "
+    "you call it. A time is optional, so do not ask for one. Not for delays like 'in 10 minutes': use the timer.",
     {
         "action": {"type": "string", "enum": ["add", "list", "remove"]},
         "text": {"type": "string", "description": "What to remember, a few words. For remove, part of it."},
-        "date": {"type": "string", "description": "As the user said it: 'today', 'tomorrow', 'friday', 'in 3 days', 'March 5' or '2027-03-05'."},
+        "date": {"type": "string", "description": "As the user said it: 'today', 'tomorrow', 'friday', 'monday and thursday', 'in 3 days', 'March 5' or '2027-03-05'."},
         "time": {"type": "string", "description": "Optional clock time such as '17:30' or '5pm'."},
         "repeat": {"type": "string", "enum": ["none", "weekly", "yearly"]},
     },
-    ["action"],
+    ["action", "text", "date"],
 )
 
 
 @register_function("reminders", DESC, ToolType.SYSTEM_CTL)
-async def reminders(conn, action: str, text: str = "", date: str = "", time: str = "", repeat: str = "none"):
+async def reminders(conn, action: str = "", text: str = "", date: str = "", time: str = "", repeat: str = "none"):
+    # The model sometimes leaves arguments out; say what is missing so that it calls again.
+    if not action:
+        if not (text and date):
+            return ActionResponse(Action.REQLLM, "Nothing was saved yet. Call reminders again now with action, "
+                                  "text and date filled in, for example action 'add', text 'Trash day', "
+                                  "date 'monday and thursday', repeat 'weekly'. Say nothing first.", None)
+        action = "add"
     return answer(change(conn.device_id, action, text, date, time, repeat))
