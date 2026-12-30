@@ -3,6 +3,7 @@
 // They are kept in memory: turning the device off clears them.
 #include <array>
 #include <string>
+#include <mutex>
 #include <esp_timer.h>
 
 #include "application.h"
@@ -35,6 +36,21 @@ public:
             [this](const PropertyList& p) -> ReturnValue { return Cancel(p["label"].value<std::string>()); });
     }
 
+    // One line per running timer, for the idle screen.
+    std::string Screen() {
+        std::lock_guard<std::mutex> lock(mutex_);
+        std::string out;
+        for (auto& entry : entries_) {
+            if (entry.due_us == 0) continue;
+            int64_t left = (entry.due_us - esp_timer_get_time()) / 1000000;
+            if (left < 0) left = 0;
+            out += entry.label + ": " +
+                   (left >= 3600 ? std::to_string(left / 3600) + " h " + std::to_string(left % 3600 / 60) + " min"
+                    : left >= 60 ? std::to_string((left + 59) / 60) + " min" : std::to_string(left) + " s") + "\n";
+        }
+        return out;
+    }
+
     // Stops the alarm if it is sounding. Returns false if nothing was ringing.
     bool StopRinging() {
         if (rings_left_ == 0) return false;
@@ -53,6 +69,7 @@ private:
         std::string label;
     };
     std::array<Entry, 5> entries_;
+    std::mutex mutex_;  // guards the labels, which the screen reads from another task
     esp_timer_handle_t ring_timer_ = nullptr;
     int rings_left_ = 0;
     bool was_idle_ = false;
@@ -88,7 +105,10 @@ private:
         if (label.size() > 40) label.resize(40);
         for (auto& entry : entries_) {
             if (entry.due_us != 0) continue;
-            entry.label = label;
+            {
+                std::lock_guard<std::mutex> lock(mutex_);
+                entry.label = label;
+            }
             entry.due_us = esp_timer_get_time() + seconds * 1000000LL;
             esp_timer_start_once(entry.timer, seconds * 1000000ULL);
             return "Set '" + label + "' for " + Spoken(seconds) + " from now.";

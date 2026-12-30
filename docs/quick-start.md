@@ -22,9 +22,16 @@ You don't need special commands. Talk to her the way you'd talk to a person.
 | Fresh information | "Search for when the farmers market opens." |
 | A timer | "Set a timer for 10 minutes." |
 | A reminder | "Remind me in an hour to move the laundry." |
+| A reminder for a day | "Trash day is every Tuesday." or "What are my reminders?" |
 | To be remembered | "Set up my profile." or "Remember that I like my coffee black." |
 | More or less volume | "Turn your volume up." |
 | Just some fun | "Tell me a joke about cats." |
+
+## The big-screen Mochi
+
+If yours has the 4.2 inch screen, you can talk over her while she's answering. When she's quiet, the
+screen shows the time, the weather outside, your timers and coming reminders. She has no backlight, so
+you'll need a light to read it.
 
 ## Set up your profile
 

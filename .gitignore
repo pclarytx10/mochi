@@ -18,5 +18,7 @@ device-keys.tsv
 server/patches/
 server/models/
 firmware/mascot/cat_images.h
+firmware/rlcd/cat_images.h
+firmware/rlcd/bulletin_cat.h
 __pycache__/
 .DS_Store
