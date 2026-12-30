@@ -22,3 +22,5 @@ firmware/rlcd/cat_images.h
 firmware/rlcd/bulletin_cat.h
 __pycache__/
 .DS_Store
+server/data/calendar.url
+server/data/calendar.devices

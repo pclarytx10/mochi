@@ -4,14 +4,13 @@ Served as GET /xiaozhi/ota/?bulletin=1. The public route has already checked tha
 Device-Id header belongs to the key the device sent.
 """
 import time
-from datetime import date
 
 from aiohttp import web
 
 from config.logger import setup_logging
 from plugins_func.functions import local_weather as weather
 from plugins_func.functions.local_common import fetch
-from plugins_func.functions.mochi_reminders import upcoming, spoken_day
+from plugins_func.functions.mochi_calendar import screen_items
 
 CACHE = {}
 
@@ -48,11 +47,7 @@ async def outside(city):
 
 async def feed(request):
     device = request.headers.get("Device-Id", "").lower()
-    today = date.today()
-    body = {"reminders": [
-        {"text": item["text"], "when": spoken_day(day, today), "date": day.isoformat(), "time": item.get("time", "")}
-        for day, item in upcoming(device, today)[:4]
-    ]}
+    body = {"reminders": await screen_items(device)}
     city = weather.home_city(_Device(device))
     if city:
         try:

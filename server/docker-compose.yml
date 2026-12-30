@@ -20,6 +20,7 @@ services:
       - ./plugins/handle_exit_intent.py:/opt/xiaozhi-esp32-server/plugins_func/functions/handle_exit_intent.py:ro
       - ./plugins/mochi_memory.py:/opt/xiaozhi-esp32-server/plugins_func/functions/mochi_memory.py:ro
       - ./plugins/mochi_reminders.py:/opt/xiaozhi-esp32-server/plugins_func/functions/mochi_reminders.py:ro
+      - ./plugins/mochi_calendar.py:/opt/xiaozhi-esp32-server/plugins_func/functions/mochi_calendar.py:ro
       - ./plugins/bulletin_feed.py:/opt/xiaozhi-esp32-server/plugins_func/functions/bulletin_feed.py:ro
       - ./patches/core/api/ota_handler.py:/opt/xiaozhi-esp32-server/core/api/ota_handler.py:ro
       - ./memory_provider:/opt/xiaozhi-esp32-server/core/providers/memory/mochi_files:ro

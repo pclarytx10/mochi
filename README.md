@@ -11,6 +11,7 @@ only our additions and patches; it does not include their code base.
 - **Tools:** US weather, news, web search, Wikipedia, date and time, and a morning briefing.
 - **Memory per device:** a profile and notes the model keeps itself, plus a short profile interview.
 - **Timers and reminders** that ring on the device, and reminders for a day or date.
+- **Your calendar**, read-only, from a Google (or other iCal) address: ask what is on, and see it on the 4.2" screen.
 - **Faster, cleaner speech:** splits replies at English full stops and keeps the spaces in streamed text.
 - **A cat on the screen** that sleeps when idle and reacts to the conversation.
 
@@ -108,8 +109,9 @@ fine for people too.
   as a whole have not been run on a fresh machine.
 - Not yet confirmed on real hardware: timers ringing, volume by voice, adding a reminder by voice and
   its chime.
-- Without the reverse proxy, anyone on your network who knows a device's MAC address can read its
-  reminders and weather city from port 8003.
+- Anyone who can reach ports 8000 or 8003 and knows a device's MAC address can read its reminders,
+  calendar and weather city. Block those ports for everything but your reverse proxy.
+- The calendar is read-only, and its events do not chime.
 
 ## License
 

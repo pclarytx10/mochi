@@ -79,6 +79,23 @@ EDITS["core/api/ota_handler.py"] = [(
     '            from plugins_func.functions.bulletin_feed import feed\n'
     '            return await feed(request)\n')]
 
+# Chore days ("Tuesday is recycling day") are saved directly, without the model, which
+# sometimes claims to have saved them and has not.
+EDITS["core/handle/intentHandler.py"].append((
+    '    if conn.intent_type == "function_call":\n',
+    '''    from plugins_func.functions.mochi_reminders import chore
+
+    if reply := chore(conn.device_id, text):
+        conn.sentence_id = str(uuid.uuid4().hex)
+        await send_stt_message(conn, text)
+        conn.client_abort = False
+        conn.dialogue.put(Message(role="user", content=text))
+        speak_txt(conn, reply)
+        return True
+
+    if conn.intent_type == "function_call":
+'''))
+
 outputs = {}
 for path, edits in EDITS.items():
     text = open(path, encoding="utf-8").read()
