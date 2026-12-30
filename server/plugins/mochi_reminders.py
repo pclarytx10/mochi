@@ -10,7 +10,7 @@ import threading
 from datetime import date, datetime, timedelta
 
 from plugins_func.register import register_function, ToolType, ActionResponse, Action
-from plugins_func.functions.local_common import answer, describe
+from plugins_func.functions.local_common import describe
 
 ROOT = "data/memory"
 LOCK = threading.Lock()
@@ -114,6 +114,19 @@ def spoken_day(day, today):
     return day.strftime("%A") if delta < 7 else f"{day:%b} {day.day}"
 
 
+def clock_words(clock):
+    """'15:00' as '3 PM', '' stays ''."""
+    if not clock:
+        return ""
+    hour, minute = int(clock[:2]), int(clock[3:5])
+    return f"{(hour + 11) % 12 + 1}" + (f":{minute:02d}" if minute else "") + (" PM" if hour >= 12 else " AM")
+
+
+def say(text):
+    """Speak the tool's own words, so the model cannot claim something that did not happen."""
+    return ActionResponse(Action.RESPONSE, None, text)
+
+
 def _load(path):
     try:
         with open(path, encoding="utf-8") as handle:
@@ -134,7 +147,7 @@ def change(device_id, action, text="", when="", at="", repeat="none", now=None):
     today = (now or datetime.now()).date()
     path = _path(device_id)
     if not path:
-        return "Nothing was saved: unknown device."
+        return "I could not save that on this device."
     text = " ".join(re.sub(r"[§\\<>]", " ", str(text or "")).split())[:60]
     with LOCK:
         kept = [i for _, i in upcoming(device_id, today)]
@@ -142,34 +155,58 @@ def change(device_id, action, text="", when="", at="", repeat="none", now=None):
             days, repeat = parse_days(when, today, repeat)
             clock = parse_time(at)
             if not text or not days or clock is None or min(days) < today:
-                return "Nothing was saved: say what it is, and a date that is today or later. Ask the user."
+                return "I did not save that. Tell me what it is, and a day that is today or later."
             if len(kept) + len(days) > LIMIT:
-                return "Nothing was saved: there are already 30 reminders. Remove one first."
+                return "I did not save that. There are already 30 reminders, so remove one first."
             repeat = repeat if repeat in ("weekly", "yearly") else "none"
             for day in days:
                 entry = {"text": text, "date": day.isoformat(), "time": clock, "repeat": repeat}
                 if entry not in kept:
                     kept.append(entry)
             named = " and ".join(f"{d:%A, %B} {d.day}" for d in days)
-            result = (f"Saved: {text} on {named}" + (f" at {clock}" if clock else "")
+            result = (f"Saved: {text} on {named}" + (f" at {clock_words(clock)}" if clock else "")
                       + (f", every {'week' if repeat == 'weekly' else 'year'}" if repeat != "none" else "") + ".")
         elif action == "remove":
             found = [i for i in kept if text and text.lower() in i["text"].lower()]
             if len({i["text"].lower() for i in found}) != 1:
-                return f"Nothing removed: {len(found)} reminders match. Reminders: {[i['text'] for i in kept]}"
+                names = ", ".join(dict.fromkeys(i["text"] for i in (found or kept)))
+                if not names:
+                    return "I removed nothing. There are no reminders."
+                return f"I removed nothing yet. Which one do you mean: {names}?"
             kept = [i for i in kept if i not in found]
             result = f"Removed the reminder: {found[0]['text']}."
         elif action == "list":
-            rows = [f"{i['text']}: {spoken_day(d, today)}" + (f" at {i['time']}" if i.get("time") else "")
+            rows = [f"{i['text']}: {spoken_day(d, today)}" + (f" at {clock_words(i['time'])}" if i.get("time") else "")
                     for d, i in upcoming(device_id, today)]
-            return "Reminders: " + "; ".join(rows) if rows else "There are no reminders."
+            return "Your reminders: " + "; ".join(rows) + "." if rows else "You have no reminders."
         else:
-            return "Nothing changed: action must be add, list or remove."
+            return "I did not change anything. I can add, list or remove reminders."
         os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
         with open(path + ".tmp", "w", encoding="utf-8") as handle:
             json.dump(kept, handle)
         os.replace(path + ".tmp", path)
     return result
+
+
+_DAY = "(?:" + "|".join(DAYS) + ")s?"
+_WHEN = rf"(?:(?:every|each) )?{_DAY}(?:(?: ?,? and | ?& ?| ?, ?)(?:(?:every|each) )?{_DAY})*"
+_CHORE = r"(?P<chore>(?:trash|garbage|rubbish|recycling|compost|yard waste|bulk trash)(?: and recycling)?)"
+CHORES = [re.compile(rf"(?P<days>{_WHEN}) (?:is|are) (?:our |my )?{_CHORE} (?:days?|pick ?up)"),
+          re.compile(rf"{_CHORE} (?:day|pick ?up) is (?:on )?(?P<days>{_WHEN})")]
+
+
+def chore(device_id, text, now=None):
+    """'Tuesday is recycling day' is saved here, without the model, which sometimes only says it did.
+    Returns what to say, or None for anything else."""
+    t = " ".join(str(text or "").lower().split())
+    if t.endswith("?"):
+        return None
+    t = re.sub(r"^(hey )?mochi[,.!]? ", "", t).strip(" .!")
+    for pattern in CHORES:
+        if m := pattern.fullmatch(t):
+            name = m["chore"].capitalize() + " day"
+            return change(device_id, "add", name, m["days"], "", "weekly", now)
+    return None
 
 
 DESC = describe(
@@ -197,4 +234,4 @@ async def reminders(conn, action: str = "", text: str = "", date: str = "", time
                                   "text and date filled in, for example action 'add', text 'Trash day', "
                                   "date 'monday and thursday', repeat 'weekly'. Say nothing first.", None)
         action = "add"
-    return answer(change(conn.device_id, action, text, date, time, repeat))
+    return say(change(conn.device_id, action, text, date, time, repeat))

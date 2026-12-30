@@ -162,6 +162,24 @@ each board.
 **Check:** the user can talk over a long reply, and after "Goodbye" the idle screen shows the time. Set
 the device's city (step 6) for the weather to appear.
 
+### Calendar (optional)
+
+Ask which devices may show it: everyone near them can see and hear it. Suggest a separate family
+calendar. In Google Calendar the address is under Settings, the calendar, Integrate calendar, **Secret
+address in iCal format** (a Workspace administrator may have hidden it). It works like a password, so the
+user saves it on the server host themselves, in the `server/` folder:
+
+```bash
+printf 'Secret address: '; read -rs u; echo; (umask 077; printf '%s\n' "$u" > data/calendar.url); unset u
+```
+
+Then put the MAC address of each device that may see it, one per line, in `server/data/calendar.devices`
+(they are in `private/device-keys.tsv`), and restart the server container. On an existing install, first
+rerun `patch_server.py`, add `calendar` to the functions in `data/.config.yaml` and run
+`docker compose up -d`.
+
+**Check:** add a test event, then ask that device "What am I doing this week?"
+
 ## 6. Per device
 
 ```bash

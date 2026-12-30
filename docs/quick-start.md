@@ -22,6 +22,8 @@ You don't need special commands. Talk to her the way you'd talk to a person.
 | Fresh information | "Search for when the farmers market opens." |
 | A timer | "Set a timer for 10 minutes." |
 | A reminder | "Remind me in an hour to move the laundry." |
+| Your calendar, if it is connected | "What am I doing this week?" or "When is the dentist?" |
+| Chore days | "Tuesday is recycling day." |
 | A reminder for a day | "Trash day is every Tuesday." or "What are my reminders?" |
 | To be remembered | "Set up my profile." or "Remember that I like my coffee black." |
 | More or less volume | "Turn your volume up." |
