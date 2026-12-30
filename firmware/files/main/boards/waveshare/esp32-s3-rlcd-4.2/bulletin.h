@@ -38,6 +38,7 @@ private:
         std::string place, sky;
         std::vector<Reminder> reminders;
         int64_t weather_us = 0;
+        int64_t reminders_us = 0;
     };
 
     CustomLcdDisplay* display_;
@@ -113,6 +114,7 @@ private:
             data_.sky = Text(weather, "sky");
         }
         data_.reminders.clear();
+        data_.reminders_us = esp_timer_get_time();
         const cJSON* item = nullptr;
         cJSON_ArrayForEach(item, cJSON_GetObjectItem(root, "reminders")) {
             data_.reminders.push_back({Text(item, "text"), Text(item, "when"), Text(item, "date"), Text(item, "time")});
@@ -256,7 +258,12 @@ private:
                 lv_label_set_text(temp_, "--\u00b0");
                 lv_label_set_text(weather_, "No outside\nweather yet");
             }
-            for (const auto& r : data_.reminders) list += r.text + ": " + r.when + Clock12(r.time) + "\n";
+            // Like the weather, a list more than an hour old is not shown: "tomorrow" may no longer be true.
+            if (data_.reminders_us != 0 && esp_timer_get_time() - data_.reminders_us < 3600 * 1000000LL) {
+                for (const auto& r : data_.reminders) list += r.text + ": " + r.when + Clock12(r.time) + "\n";
+            } else {
+                list += "No list from server";
+            }
         }
         lv_label_set_text(list_, list.empty() ? "Nothing coming up" : list.c_str());
     }
